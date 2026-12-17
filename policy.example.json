@@ -1,0 +1,9 @@
+{
+  "default": "deny",
+  "rules": [
+    { "cidr": "127.0.0.1/32", "action": "allow" },
+    { "cidr": "192.0.2.25/32", "action": "allow" },
+    { "cidr": "192.0.2.0/24", "action": "deny" },
+    { "cidr": "::1/128", "action": "allow" }
+  ]
+}

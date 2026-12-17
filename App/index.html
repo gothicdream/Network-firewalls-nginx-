@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETSHIELD // NGINX Firewall Command Center</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Top Command Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>NETSHIELD <span class="brand-tag">SOC // ACL</span></h1>
+        <p class="subtitle">NGINX HTTP FIREWALL &amp; PACKET TELEMETRY MONITOR</p>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <span class="live-chip">
+        <span class="pulse-dot"></span>
+        <span>LIVE TELEMETRY</span>
+      </span>
+      <span class="policy-chip" id="policyFileLabel">policy.example.json</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="openAclBtn" type="button">View acl.conf</button>
+      <button class="btn btn-ghost" id="reloadBtn" type="button">Reload</button>
+      <button class="btn btn-crimson" id="saveBtn" type="button">Save Policy</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Command Grid -->
+  <main class="soc-grid">
+    <!-- LEFT COLUMN -->
+    <div class="col-side">
+      <!-- Widget 1: Policy Breakdown Donut -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title"><i class="dot-red"></i>RULE DISTRIBUTION</span>
+          <div class="default-switch">
+            <label for="defaultAction">DEFAULT</label>
+            <select id="defaultAction">
+              <option value="deny">DENY</option>
+              <option value="allow">ALLOW</option>
+            </select>
+          </div>
+        </div>
+        <div class="donut-row">
+          <div class="donut-wrap">
+            <svg viewBox="0 0 120 120" class="donut-svg">
+              <circle cx="60" cy="60" r="46" class="donut-track" />
+              <circle cx="60" cy="60" r="46" class="donut-seg-allow" id="donutAllow" />
+              <circle cx="60" cy="60" r="46" class="donut-seg-deny" id="donutDeny" />
+            </svg>
+            <div class="donut-center">
+              <span class="donut-pct" id="donutPct">0%</span>
+              <span class="donut-sub">ALLOW</span>
+            </div>
+          </div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </section>
+
+      <!-- Widget 2: Top Active Rules / Connection Hits -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title"><i class="dot-red"></i>TOP RULE TRAFFIC</span>
+          <span class="card-meta">PKT / MIN</span>
+        </div>
+        <div class="hbar-list" id="topRulesBars"></div>
+      </section>
+
+      <!-- Widget 3: Packet Transfer Dual-Area Wave -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title"><i class="dot-red"></i>PACKET TRANSFER RATE</span>
+          <span class="card-legend">
+            <span class="leg-item"><i class="swatch-white"></i>ALLOW</span>
+            <span class="leg-item"><i class="swatch-red"></i>DROP</span>
+          </span>
+        </div>
+        <canvas id="packetWaveCanvas" width="420" height="145"></canvas>
+      </section>
+    </div>
+
+    <!-- CENTER STAGE: Globe + IP Evaluator + Rule Injector -->
+    <div class="col-center">
+      <section class="globe-stage">
+        <div class="globe-hud-top">
+          <div class="hud-stat">
+            <span class="hud-label">ACTIVE CONNECTIONS</span>
+            <span class="hud-val" id="hudConnections">1,284</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">PACKET THROUGHPUT</span>
+            <span class="hud-val" id="hudThroughput">48.6 <small>Mbps</small></span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">DROP RATIO</span>
+            <span class="hud-val text-red" id="hudDropRate">14.2%</span>
+          </div>
+        </div>
+
+        <div class="globe-canvas-wrap">
+          <canvas id="globeCanvas" width="560" height="420"></canvas>
+          <div class="globe-reticle" aria-hidden="true"></div>
+        </div>
+
+        <!-- Live IP Evaluator Dock -->
+        <div class="eval-dock">
+          <form class="eval-form" id="evalForm">
+            <input
+              type="text"
+              id="evalIpInput"
+              placeholder="Evaluate IP (e.g. 192.0.2.25 or 2001:db8::1)"
+              autocomplete="off"
+              required
+            />
+            <button class="btn btn-crimson" type="submit">TRACE IP</button>
+          </form>
+          <div id="evalResult" class="eval-readout eval-idle">
+            <span class="eval-badge" id="evalBadge">READY</span>
+            <span class="eval-msg" id="evalMsg">Submit an IPv4/IPv6 address to simulate packet decision &amp; trace arc.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col-side">
+      <!-- Widget 4: Ingress Bandwidth Area -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title"><i class="dot-red"></i>INGRESS BANDWIDTH</span>
+          <span class="card-meta" id="bandwidthNow">34.2 MB/s</span>
+        </div>
+        <canvas id="ingressCanvas" width="420" height="125"></canvas>
+      </section>
+
+      <!-- Widget 5: Connection Latency / Packet Size Scatter -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title"><i class="dot-red"></i>CONNECTION PACKET MATRIX</span>
+          <span class="card-meta">BYTES / RTT</span>
+        </div>
+        <canvas id="scatterCanvas" width="420" height="125"></canvas>
+      </section>
+
+      <!-- Widget 6: Interactive Firewall Rule Editor -->
+      <section class="card card-rules">
+        <div class="card-head">
+          <span class="card-title"><i class="dot-red"></i>FIREWALL RULESET</span>
+          <span class="card-meta" id="ruleCountLabel">0 RULES</span>
+        </div>
+
+        <form class="mini-form" id="addRuleForm">
+          <input type="text" id="cidrInput" placeholder="CIDR (192.0.2.25/32)" autocomplete="off" required />
+          <select id="ruleActionInput" aria-label="Action">
+            <option value="allow">ALLOW</option>
+            <option value="deny">DENY</option>
+          </select>
+          <button class="btn btn-crimson" type="submit">+ ADD</button>
+        </form>
+
+        <form class="mini-form" id="addAsnForm">
+          <input type="text" id="asnInput" placeholder="ASN (AS13335 or 64496)" autocomplete="off" />
+          <select id="asnActionInput" aria-label="ASN Action">
+            <option value="allow">ALLOW</option>
+            <option value="deny">DENY</option>
+          </select>
+          <button class="btn btn-ghost" id="asnImportBtn" type="submit">ASN</button>
+        </form>
+
+        <div id="errorBanner" class="banner banner-error hidden" role="alert"></div>
+        <div id="shadowBanner" class="banner banner-warn hidden" role="status"></div>
+
+        <div class="rules-scroll">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ACT</th>
+                <th>CIDR</th>
+                <th>STATE</th>
+                <th class="col-actions">OPS</th>
+              </tr>
+            </thead>
+            <tbody id="rulesBody"></tbody>
+          </table>
+          <div id="emptyRulesState" class="empty-state hidden">No explicit rules. Default policy active.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Bottom Telemetry Strip -->
+  <footer class="bottom-strip">
+    <div class="strip-kpi">
+      <div class="card-head">
+        <span class="card-title"><i class="dot-red"></i>SESSION PACKETS</span>
+      </div>
+      <div class="kpi-pair">
+        <div>
+          <span class="kpi-num" id="kpiTotalPkts">142,890</span>
+          <span class="kpi-sub">INSPECTED</span>
+        </div>
+        <div>
+          <span class="kpi-num text-red" id="kpiBlockedPkts">20,312</span>
+          <span class="kpi-sub">DROPPED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="strip-bars">
+      <div class="card-head">
+        <span class="card-title"><i class="dot-red"></i>PROTOCOL / SUBNET PACKET DISTRIBUTION</span>
+        <span class="card-legend">
+          <span class="leg-item"><i class="swatch-white"></i>ALLOWED</span>
+          <span class="leg-item"><i class="swatch-red"></i>BLOCKED</span>
+        </span>
+      </div>
+      <canvas id="bottomBarCanvas" width="520" height="72"></canvas>
+    </div>
+
+    <div class="strip-tiles">
+      <div class="tile">
+        <span class="tile-label">IPV4 RULES</span>
+        <span class="tile-val" id="tileIpv4">0</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">IPV6 RULES</span>
+        <span class="tile-val" id="tileIpv6">0</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">SHADOWED</span>
+        <span class="tile-val text-red" id="tileShadow">0</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">DEFAULT</span>
+        <span class="tile-val" id="tileDefault">DENY</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ACL Preview Modal -->
+  <div id="aclModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aclModalTitle">
+    <div class="modal-backdrop" id="aclModalBackdrop"></div>
+    <div class="modal-box">
+      <div class="card-head">
+        <span class="card-title" id="aclModalTitle"><i class="dot-red"></i>GENERATED NGINX acl.conf</span>
+        <div class="modal-btns">
+          <button class="btn btn-ghost" id="copyAclBtn" type="button">Copy</button>
+          <button class="btn btn-ghost" id="downloadAclBtn" type="button">Download</button>
+          <button class="btn btn-crimson" id="closeAclBtn" type="button">Close</button>
+        </div>
+      </div>
+      <pre class="acl-code" id="aclPreview"><code></code></pre>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
