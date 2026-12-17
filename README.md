@@ -158,7 +158,7 @@ ASN routing observations can change and do not establish identity or trust. This
 
 ## 🤝 Contributing
 
-Ideas, bug reports and improvements are welcome. Open an [issue](https://github.com/gothicdream/Network-firewalls-nginx-/issues) or submit a pull request with a clear description and relevant tests.
+Ideas, bug reports and improvements are welcome. Open an [issue](https://github.com/gothicdream/Network-firewalls-nginx-/issues) or submit a pull request with a clear description and relevant tests
 
 ## 👨‍💻 Developer
 
